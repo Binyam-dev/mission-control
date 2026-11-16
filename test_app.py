@@ -27,6 +27,18 @@ class TestMissionControl(unittest.TestCase):
    self.assertEqual(ctx.exception.code,409)
   finally:
    for p in s[:3]:request('update',{'id':p['id'],'focus':old[p['id']]})
+ def test_source_sync_idempotent(self):
+  import subprocess,sqlite3
+  root=pathlib.Path(__file__).resolve().parent
+  subprocess.run(['python',str(root/'sync_sources.py')],check=True,capture_output=True,timeout=90)
+  with sqlite3.connect(root/'mission-control.db') as c:
+   before=c.execute("SELECT count(*) FROM events WHERE kind='GitHub read-only'").fetchone()[0]
+   snapshots=c.execute('SELECT count(*) FROM source_snapshots').fetchone()[0]
+  self.assertGreaterEqual(snapshots,3)
+  subprocess.run(['python',str(root/'sync_sources.py')],check=True,capture_output=True,timeout=90)
+  with sqlite3.connect(root/'mission-control.db') as c:
+   after=c.execute("SELECT count(*) FROM events WHERE kind='GitHub read-only'").fetchone()[0]
+  self.assertEqual(before,after)
  def test_read_only_github(self):
   result=request('sync',{'id':1})
   self.assertTrue(result['ok'])
