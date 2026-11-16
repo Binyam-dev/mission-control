@@ -27,7 +27,7 @@ class Handler(BaseHTTPRequestHandler):
  def send(self,code,data):
   b=json.dumps(data).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
  def auth(self):
-  return self.headers.get('X-Mission-Token')==TOKEN and self.headers.get('Origin','') in ('','http://127.0.0.1:8765','http://localhost:8765')
+  return self.headers.get('X-Mission-Token')==TOKEN and self.headers.get('Origin','') in ('','http://127.0.0.1:18765','http://localhost:18765')
  def do_GET(self):
   if self.path=='/':
    b=(ROOT/'index.html').read_text(encoding='utf-8').replace('{{TOKEN}}',TOKEN).encode('utf-8');self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
@@ -78,7 +78,8 @@ class Handler(BaseHTTPRequestHandler):
   except Exception as e:self.send(500,{'error':str(e)[:180]})
 if __name__=='__main__':
  db().close()
- print('Mission Control: http://127.0.0.1:8765',flush=True)
+ print('Mission Control: http://127.0.0.1:18765',flush=True)
  print('Session token:',TOKEN,flush=True)
- ThreadingHTTPServer(('127.0.0.1',8765),Handler).serve_forever()
+ ThreadingHTTPServer(('127.0.0.1',18765),Handler).serve_forever()
+
 
