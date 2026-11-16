@@ -27,13 +27,22 @@ class Handler(BaseHTTPRequestHandler):
  def send(self,code,data):
   b=json.dumps(data).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
  def auth(self):
-  return self.headers.get('X-Mission-Token')==TOKEN and self.headers.get('Origin','') in ('','http://127.0.0.1:18766','http://localhost:18766')
+  return self.headers.get('X-Mission-Token')==TOKEN and self.headers.get('Host','') in ('127.0.0.1:18766','localhost:18766','msi.tail97c0ac.ts.net:8443') and self.headers.get('Origin','') in ('','http://127.0.0.1:18766','http://localhost:18766','https://msi.tail97c0ac.ts.net:8443')
  def do_GET(self):
   if urllib.parse.urlsplit(self.path).path=='/':
    b=(ROOT/'index.html').read_text(encoding='utf-8').replace('{{TOKEN}}',TOKEN).encode('utf-8');self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   if not self.auth():return self.send(403,{'error':'Forbidden'})
   c=db()
-  if self.path=='/api/state':
+  if self.path=='/api/daily-latest':
+   if not c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_briefings'").fetchone():self.send(200,{'text':'No daily briefing generated yet.'})
+   else:
+    latest=c.execute('SELECT report_file,created FROM daily_briefings ORDER BY id DESC LIMIT 1').fetchone()
+    if not latest:self.send(200,{'text':'No daily briefing generated yet.'})
+    else:
+     path=Path(latest['report_file']).resolve()
+     if path.parent!=(ROOT/'briefings').resolve():self.send(403,{'error':'Invalid report path'})
+     else:self.send(200,{'text':path.read_text(encoding='utf-8')[:40000],'created':latest['created']})
+  elif self.path=='/api/state':
    self.send(200,{'projects':[dict(x) for x in c.execute('SELECT * FROM projects ORDER BY id')],'events':[dict(x) for x in c.execute('SELECT * FROM events ORDER BY id DESC LIMIT 100')],'briefings':[dict(x) for x in c.execute('SELECT * FROM briefings ORDER BY id DESC LIMIT 20')],'external_evidence':[dict(x) for x in c.execute('SELECT project_id,title,observed,source_url,caveat FROM external_evidence ORDER BY observed DESC')] if c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='external_evidence'").fetchone() else [],'integration_checks':[dict(x) for x in c.execute('SELECT name,status,detail,checked FROM integration_checks')] if c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='integration_checks'").fetchone() else [],'sources':[dict(x) for x in c.execute('SELECT project_id,source,checked,error FROM source_snapshots ORDER BY project_id')] if c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='source_snapshots'").fetchone() else [],'daily_briefings':[dict(x) for x in c.execute('SELECT id,created,report_file FROM daily_briefings ORDER BY id DESC LIMIT 20')] if c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_briefings'").fetchone() else []})
   else:self.send(404,{'error':'Not found'})
   c.close()
