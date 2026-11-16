@@ -1,5 +1,5 @@
 ﻿import unittest, tempfile, pathlib, os, json, urllib.request, re, sqlite3
-BASE='http://127.0.0.1:18765'
+BASE='http://127.0.0.1:18766'
 def request(path,payload=None):
  html=urllib.request.urlopen(BASE).read().decode()
  token=re.search(r"const TOKEN='([^']+)'",html).group(1)
@@ -27,6 +27,11 @@ class TestMissionControl(unittest.TestCase):
    self.assertEqual(ctx.exception.code,409)
   finally:
    for p in s[:3]:request('update',{'id':p['id'],'focus':old[p['id']]})
+ def test_external_sources_visible(self):
+  state=request('state')
+  self.assertGreaterEqual(len(state.get('external_evidence',[])),7)
+  self.assertTrue(any(x['name']=='EOL' and '6327' in x['detail'] for x in state.get('integration_checks',[])))
+  self.assertTrue(any(x['name']=='AdenClean' for x in state['projects']))
  def test_source_sync_idempotent(self):
   import subprocess,sqlite3
   root=pathlib.Path(__file__).resolve().parent
