@@ -34,7 +34,7 @@ class Handler(BaseHTTPRequestHandler):
   if not self.auth():return self.send(403,{'error':'Forbidden'})
   c=db()
   if self.path=='/api/state':
-   self.send(200,{'projects':[dict(x) for x in c.execute('SELECT * FROM projects ORDER BY id')],'events':[dict(x) for x in c.execute('SELECT * FROM events ORDER BY id DESC LIMIT 100')],'briefings':[dict(x) for x in c.execute('SELECT * FROM briefings ORDER BY id DESC LIMIT 20')]})
+   self.send(200,{'projects':[dict(x) for x in c.execute('SELECT * FROM projects ORDER BY id')],'events':[dict(x) for x in c.execute('SELECT * FROM events ORDER BY id DESC LIMIT 100')],'briefings':[dict(x) for x in c.execute('SELECT * FROM briefings ORDER BY id DESC LIMIT 20')],'daily_briefings':[dict(x) for x in c.execute('SELECT id,created,report_file FROM daily_briefings ORDER BY id DESC LIMIT 20')] if c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_briefings'").fetchone() else []})
   else:self.send(404,{'error':'Not found'})
   c.close()
  def do_POST(self):

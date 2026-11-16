@@ -5,3 +5,4 @@ __pycache__/
 backups/
 debug_gh.py
 patch.py
+briefings/
