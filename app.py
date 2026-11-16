@@ -24,6 +24,8 @@ def db():
  return c
 def now():return datetime.datetime.now(datetime.timezone.utc).isoformat()
 class Handler(BaseHTTPRequestHandler):
+ def log_message(self,format,*args):
+  return
  def send(self,code,data):
   b=json.dumps(data).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
  def auth(self):
