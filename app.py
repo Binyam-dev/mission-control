@@ -29,7 +29,7 @@ class Handler(BaseHTTPRequestHandler):
  def auth(self):
   return self.headers.get('X-Mission-Token')==TOKEN and self.headers.get('Origin','') in ('','http://127.0.0.1:18765','http://localhost:18765')
  def do_GET(self):
-  if self.path=='/':
+  if urllib.parse.urlsplit(self.path).path=='/':
    b=(ROOT/'index.html').read_text(encoding='utf-8').replace('{{TOKEN}}',TOKEN).encode('utf-8');self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   if not self.auth():return self.send(403,{'error':'Forbidden'})
   c=db()
@@ -61,7 +61,7 @@ class Handler(BaseHTTPRequestHandler):
     if not p or not p['repo'] or '/' not in p['repo']:return self.send(400,{'error':'Configure a GitHub repository first'})
     repo=p['repo']
     if not all(s.replace('-','').replace('_','').replace('.','').isalnum() for s in repo.split('/')):return self.send(400,{'error':'Invalid repository'})
-    result=subprocess.run(['gh','api','repos/'+repo+'/pulls?state=open&per_page=30'],capture_output=True,text=True,timeout=25)
+    result=subprocess.run(['gh','api','repos/'+repo+'/pulls?state=open&per_page=10','--jq','[.[] | {number,title}]'],capture_output=True,text=True,encoding="utf-8",errors="replace",timeout=25)
     if result.returncode:return self.send(502,{'error':'GitHub read failed; no status changed'})
     prs=json.loads(result.stdout);detail='Open PRs: '+(', '.join('#'+str(x['number'])+' '+x['title'][:60] for x in prs) or 'none')
     link='https://github.com/'+repo+'/pulls'
@@ -81,5 +81,8 @@ if __name__=='__main__':
  print('Mission Control: http://127.0.0.1:18765',flush=True)
  print('Session token:',TOKEN,flush=True)
  ThreadingHTTPServer(('127.0.0.1',18765),Handler).serve_forever()
+
+
+
 
 

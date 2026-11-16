@@ -2,3 +2,6 @@ mission-control.db
 __pycache__/
 .env
 
+backups/
+debug_gh.py
+patch.py
