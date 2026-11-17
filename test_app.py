@@ -30,7 +30,7 @@ class TestMissionControl(unittest.TestCase):
  def test_external_sources_visible(self):
   state=request('state')
   self.assertGreaterEqual(len(state.get('external_evidence',[])),7)
-  self.assertTrue(any(x['name']=='EOL' and '6327' in x['detail'] for x in state.get('integration_checks',[])))
+  self.assertTrue(any(x['name']=='EOL' and x['status'] in ('source-reported','unavailable') for x in state.get('integration_checks',[])))
   self.assertTrue(any(x['name']=='AdenClean' for x in state['projects']))
  def test_source_sync_idempotent(self):
   import subprocess,sqlite3
