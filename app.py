@@ -55,7 +55,24 @@ class Handler(BaseHTTPRequestHandler):
    if length>20000: return self.send(413,{'error':'Too large'})
    data=json.loads(self.rfile.read(length) or b'{}')
    c=db()
-   if self.path=='/api/update':
+   if self.path=='/api/projects':
+    name=data.get('name','')
+    repo=data.get('repo','')
+    if not isinstance(name,str) or not 1 <= len(name.strip()) <= 100:
+     return self.send(400,{'error':'Enter a project name of 1 to 100 characters'})
+    import re
+    if not isinstance(repo,str) or (repo and not re.fullmatch(r'[A-Za-z0-9-]+/[A-Za-z0-9_.-]+',repo)):
+     return self.send(400,{'error':'Use owner/repository or leave the repository blank'})
+    name=name.strip()
+    with c:
+     c.execute('BEGIN IMMEDIATE')
+     if c.execute('SELECT 1 FROM projects WHERE name=? COLLATE NOCASE',(name,)).fetchone():
+      return self.send(409,{'error':'Project already registered'})
+     stamp=now()
+     pid=c.execute("INSERT INTO projects(name,repo,status,next_action,owner,due,blocker,evidence,verified_at,updated) VALUES(?,?,'Unverified','Verify project scope and release destination','AI','','','','',?)",(name,repo,stamp)).lastrowid
+     c.execute('INSERT INTO events(project_id,kind,detail,evidence,observed) VALUES(?,?,?,?,?)',(pid,'project registered',name,'',stamp))
+    self.send(201,{'id':pid})
+   elif self.path=='/api/update':
     pid=int(data['id']);allowed=('status','next_action','owner','due','blocker','evidence','repo','focus')
     old=c.execute('SELECT * FROM projects WHERE id=?',(pid,)).fetchone()
     if not old:return self.send(404,{'error':'Unknown project'})
@@ -90,10 +107,4 @@ class Handler(BaseHTTPRequestHandler):
 if __name__=='__main__':
  db().close()
  print('Mission Control: http://127.0.0.1:18766',flush=True)
- print('Session token:',TOKEN,flush=True)
  ThreadingHTTPServer(('127.0.0.1',18766),Handler).serve_forever()
-
-
-
-
-

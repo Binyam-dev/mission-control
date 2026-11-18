@@ -8,10 +8,9 @@ def request(path,payload=None):
  try: return json.load(urllib.request.urlopen(urllib.request.Request(BASE+'/api/'+path,data=data,headers=headers),timeout=15))
  except urllib.error.HTTPError as e: print('API ERROR:',e.read().decode()); raise
 class TestMissionControl(unittest.TestCase):
- def test_six_projects(self):
+ def test_seed_projects(self):
   state=request('state')
-  self.assertEqual(len(state['projects']),6)
-  self.assertEqual({x['name'] for x in state['projects']},{'Errio','AdenEats','AdenClean','EOL Engineering','Remote Job Applications','Aden Community Ventures LLC'})
+  self.assertTrue({'Errio','AdenEats','AdenClean','EOL Engineering','Remote Job Applications','Aden Community Ventures LLC'}.issubset({x['name'] for x in state['projects']}))
  def test_briefing(self):
   result=request('briefing',{})
   self.assertIn('changes',result)
@@ -49,4 +48,3 @@ class TestMissionControl(unittest.TestCase):
   self.assertTrue(result['ok'])
   self.assertIn('Open PRs:',result['detail'])
 if __name__=='__main__':unittest.main(verbosity=2)
-
