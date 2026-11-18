@@ -6,3 +6,6 @@ backups/
 debug_gh.py
 patch.py
 briefings/
+
+.council.json
+.council-checkouts/

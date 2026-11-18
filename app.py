@@ -1,10 +1,13 @@
 ﻿from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
+from contextlib import closing
+from src.council import Council, CouncilError
 import json, sqlite3, datetime, subprocess, urllib.parse, secrets, os
 
 ROOT=Path(__file__).resolve().parent
 DB=ROOT/'mission-control.db'
 TOKEN=secrets.token_urlsafe(32)
+TAILNET='msi.tail97c0ac.ts.net:8443'
 PROJECTS=[
 ('Errio','Binyam-dev/FetchMe','Review release PRs and validate branch','AI','PR #104 notes deployed secret-lookup issue'),
 ('AdenEats','','Complete staging Android notification QA','AI','Real-device acceptance unverified'),
@@ -29,11 +32,29 @@ class Handler(BaseHTTPRequestHandler):
  def send(self,code,data):
   b=json.dumps(data).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
  def auth(self):
-  return self.headers.get('X-Mission-Token')==TOKEN and self.headers.get('Host','') in ('127.0.0.1:18766','localhost:18766','msi.tail97c0ac.ts.net:8443') and self.headers.get('Origin','') in ('','http://127.0.0.1:18766','http://localhost:18766','https://msi.tail97c0ac.ts.net:8443')
+  port=self.server.server_port
+  hosts=(f'127.0.0.1:{port}',f'localhost:{port}')
+  tailnet=(TAILNET,) if port==18766 else ()
+  origins=('',*('http://'+host for host in hosts),*('https://'+host for host in tailnet))
+  return (secrets.compare_digest(self.headers.get('X-Mission-Token','').encode(),TOKEN.encode())
+          and self.headers.get('Host','') in hosts+tailnet and self.headers.get('Origin','') in origins)
+ def council_get(self,path):
+  try:
+   with closing(db()) as c:
+    if path=='/api/council':
+     return self.send(200,self.server.council.list_runs(c))
+    run_id=path.removeprefix('/api/council/')
+    if not run_id.isascii() or not run_id.isdigit() or len(run_id)>10:
+     raise CouncilError(404,'Unknown Council run.')
+    return self.send(200,self.server.council.details(c,int(run_id)))
+  except CouncilError as e:
+   return self.send(e.status,{'error':str(e)})
  def do_GET(self):
   if urllib.parse.urlsplit(self.path).path=='/':
    b=(ROOT/'index.html').read_text(encoding='utf-8').replace('{{TOKEN}}',TOKEN).encode('utf-8');self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   if not self.auth():return self.send(403,{'error':'Forbidden'})
+  if self.path=='/api/council' or self.path.startswith('/api/council/'):
+   return self.council_get(self.path)
   c=db()
   if self.path=='/api/daily-latest':
    if not c.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='daily_briefings'").fetchone():self.send(200,{'text':'No daily briefing generated yet.'})
@@ -52,8 +73,20 @@ class Handler(BaseHTTPRequestHandler):
   if not self.auth():return self.send(403,{'error':'Forbidden'})
   try:
    length=int(self.headers.get('Content-Length','0'))
-   if length>20000: return self.send(413,{'error':'Too large'})
-   data=json.loads(self.rfile.read(length) or b'{}')
+   if not 0<=length<=20000: return self.send(413,{'error':'Invalid body size'})
+   try:
+    data=json.loads(self.rfile.read(length) or b'{}')
+   except (ValueError,UnicodeError):
+    return self.send(400,{'error':'Invalid JSON'})
+   if not isinstance(data,dict):
+    return self.send(400,{'error':'Expected a JSON object'})
+   if self.path.startswith('/api/council/'):
+    try:
+     with closing(db()) as c:
+      return self.send(200,self.server.council.action(
+       c,self.path.removeprefix('/api/council/'),data,self.headers.get('X-Council-Key')))
+    except CouncilError as e:
+     return self.send(e.status,{'error':str(e)})
    c=db()
    if self.path=='/api/update':
     pid=int(data['id']);allowed=('status','next_action','owner','due','blocker','evidence','repo','focus')
@@ -66,7 +99,9 @@ class Handler(BaseHTTPRequestHandler):
     patch['updated']=now()
     c.execute('UPDATE projects SET '+','.join(k+'=?' for k in patch)+' WHERE id=?',list(patch.values())+[pid])
     c.execute('INSERT INTO events(project_id,kind,detail,evidence,observed) VALUES(?,?,?,?,?)',(pid,'manual update',', '.join(patch.keys()),patch.get('evidence',''),now()))
-    c.commit();self.send(200,{'ok':True})
+    c.commit()
+    self.server.council.wake.set()
+    self.send(200,{'ok':True})
    elif self.path=='/api/sync':
     pid=int(data['id']);p=c.execute('SELECT * FROM projects WHERE id=?',(pid,)).fetchone()
     if not p or not p['repo'] or '/' not in p['repo']:return self.send(400,{'error':'Configure a GitHub repository first'})
@@ -87,11 +122,24 @@ class Handler(BaseHTTPRequestHandler):
    else:self.send(404,{'error':'Not found'})
    c.close()
   except Exception as e:self.send(500,{'error':str(e)[:180]})
+def create_server(port=18766, *, model=None):
+ server=ThreadingHTTPServer(('127.0.0.1',port),Handler)
+ try:
+  server.council=Council(db,ROOT,model=model)
+  return server
+ except Exception:
+  server.server_close()
+  raise
+
 if __name__=='__main__':
- db().close()
- print('Mission Control: http://127.0.0.1:18766',flush=True)
- print('Session token:',TOKEN,flush=True)
- ThreadingHTTPServer(('127.0.0.1',18766),Handler).serve_forever()
+ with create_server() as server:
+  server.council.start()
+  print('Mission Control: http://127.0.0.1:18766',flush=True)
+  try:
+   server.serve_forever()
+  finally:
+   server.council.stop.set()
+   server.council.wake.set()
 
 
 

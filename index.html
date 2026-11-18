@@ -36,27 +36,61 @@ body{background:radial-gradient(ellipse 70% 50% at 75% -10%,#24306b77,transparen
 .recommendation{border-left:3px solid #59d9f1;background:#12283c;padding:11px 13px;border-radius:0 9px 9px 0;color:#d2ebff;font-size:12px;line-height:1.6;margin:12px 0}
 .source-warning{color:#ffc68c;font-size:11px;margin-top:10px}
 @media(max-width:780px){.command-hero{padding:20px}.priority-item{grid-template-columns:32px minmax(0,1fr)}.priority-num{width:32px;height:32px}}
+
+.council-grid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:18px}
+.council-grid .panel{min-width:0}.council-run{text-align:left;width:100%;margin-bottom:8px}
+.council-run[aria-current=true]{border-color:var(--accent,#5beac8)}
+.council-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.council-diff{max-height:320px;overflow:auto;padding:12px;background:#091323;border-radius:8px}
+#councilOperator label{display:block;margin:12px 0 5px}
+#councilOperator input,#councilOperator textarea{width:100%;max-width:600px}
+@media(max-width:780px){.council-grid{grid-template-columns:1fr}}
 </style></head><body>
-<div class="app"><aside class="sidebar"><div class="brand"><div class="logo">✦</div><div><strong>Mission Control</strong><small>OPERATIONS WORKSPACE</small></div></div><div><div class="nav-label">Workspace</div><button class="nav-button active" data-tab="overview" onclick="navigate('overview')"><span class="nav-icon">▦</span>Overview</button><button class="nav-button" data-tab="projects" onclick="navigate('projects')"><span class="nav-icon">◈</span>Projects</button><button class="nav-button" data-tab="activity" onclick="navigate('activity')"><span class="nav-icon">◷</span>Activity log</button><button class="nav-button" data-tab="briefings" onclick="navigate('briefings')"><span class="nav-icon">▤</span>Daily briefings</button></div><div class="side-bottom"><div class="eyebrow"><span class="dot"></span>Private workspace</div><strong>Evidence-first operations</strong><p>Source observations are not the same as verified completion. Actions remain under your control.</p></div></aside>
+<div class="app"><aside class="sidebar"><div class="brand"><div class="logo">✦</div><div><strong>Mission Control</strong><small>OPERATIONS WORKSPACE</small></div></div><div><div class="nav-label">Workspace</div><button class="nav-button active" data-tab="overview" onclick="navigate('overview')"><span class="nav-icon">▦</span>Overview</button><button class="nav-button" data-tab="projects" onclick="navigate('projects')"><span class="nav-icon">◈</span>Projects</button><button class="nav-button" data-tab="activity" onclick="navigate('activity')"><span class="nav-icon">◷</span>Activity log</button><button class="nav-button" data-tab="briefings" onclick="navigate('briefings')"><span class="nav-icon">▤</span>Daily briefings</button><button class="nav-button" data-tab="council" onclick="navigate(&quot;council&quot;)"><span class="nav-icon">?</span>AI Council</button></div><div class="side-bottom"><div class="eyebrow"><span class="dot"></span>Private workspace</div><strong>Evidence-first operations</strong><p>Source observations are not the same as verified completion. Actions remain under your control.</p></div></aside>
 <div class="workspace"><header class="topbar"><div class="crumb">Workspace / <b id="crumb">Overview</b></div><div class="top-actions"><span class="eyebrow" id="clock"></span><button onclick="load()" title="Refresh live data">↻ Refresh</button></div></header>
-<div class="mobile-head"><button onclick="navigate('overview')">Overview</button><button onclick="navigate('projects')">Projects</button><button onclick="navigate('activity')">Activity</button><button onclick="navigate('briefings')">Briefings</button></div>
+<div class="mobile-head"><button onclick="navigate('overview')">Overview</button><button onclick="navigate('projects')">Projects</button><button onclick="navigate('activity')">Activity</button><button onclick="navigate('briefings')">Briefings</button><button onclick="navigate('council')">Council</button></div>
 <main class="content"><div id="notice" class="notice"></div>
 <section id="overview"><div class="hero"><div><div class="eyebrow">Operations overview</div><h1>Your command center.</h1><p>A clear picture of today, with decisions ranked by what needs you.</p></div><button class="button primary" onclick="navigate('projects')">View all projects ↗</button></div><div id="commandBrief" class="command-hero"></div><div id="metrics" class="metrics"></div><div class="columns"><div><div class="panel"><div class="panel-head"><div><h2>Recommended actions — ranked</h2><p class="panel-sub">Evidence-aware decisions, highest attention first</p></div><button class="button" onclick="navigate('projects')">All projects</button></div><div id="priorityRecommendations" class="priority-stack"></div><div id="priority" class="hidden"></div></div><div class="panel"><div class="panel-head"><div><h2>Recent activity</h2><p class="panel-sub">Latest recorded source and manual events</p></div></div><div id="recent"></div></div></div><div><div class="panel"><div class="panel-head"><div><h2>Needs your attention</h2><p class="panel-sub">Owner-assigned blockers and decisions</p></div><span id="attentionCount" class="badge"></span></div><div id="attention"></div></div><div class="panel"><div class="panel-head"><div><h2>Latest briefing</h2><p class="panel-sub">Scheduled change-only report</p></div></div><div id="briefPreview" class="panel-sub">Open Daily briefings to read the latest report.</div><button class="button" style="margin-top:15px" onclick="navigate('briefings');latestBrief()">Read briefing ↗</button></div></div></div></section>
 <section id="projects" class="hidden"><div class="hero"><div><div class="eyebrow">Portfolio</div><h1>Project workspace</h1><p>Search, filter, inspect evidence, and manage your workstreams.</p></div></div><div class="toolbar"><input id="search" class="search" placeholder="Search projects, actions, blockers…" oninput="renderProjects()"><select id="filter" class="filter" onchange="renderProjects()"><option value="all">All statuses</option><option value="blocked">Blocked / attention</option><option value="focus">Focused</option><option value="ai">AI-owned</option></select></div><div id="projectGrid" class="project-grid"></div></section>
 <section id="activity" class="hidden"><div class="hero"><div><div class="eyebrow">Audit trail</div><h1>Activity & evidence</h1><p>Recorded observations with timestamps and source links.</p></div></div><div class="panel"><div id="allEvents"></div></div></section>
 <section id="briefings" class="hidden"><div class="hero"><div><div class="eyebrow">Daily intelligence</div><h1>Briefing center</h1><p>Only recorded changes and items requiring attention.</p></div><button class="button primary" onclick="brief()">Generate snapshot</button></div><div class="panel"><div class="panel-head"><h2>Latest automatic report</h2><button class="button" onclick="latestBrief()">Reload report</button></div><div id="latestBrief" class="brief-text">Select Reload report to view the latest briefing.</div></div><div class="panel"><h2>Previous reports</h2><div id="briefHistory"></div></div></section>
+<section id="council" class="hidden">
+<div class="hero"><div><h1>AI Council</h1><p id="councilHealth" aria-live="polite">Checking Council status</p></div></div>
+<div class="council-grid">
+<div class="panel"><div class="panel-head"><h2>Blocker investigations</h2></div><div id="councilRuns"></div></div>
+<div class="panel"><div id="councilDetail"><p class="panel-sub">Select a blocker to see the Council findings.</p></div>
+<div id="councilOperator" class="hidden">
+<h3>Isolated fix</h3>
+<label for="councilKey">Operator key</label>
+<input class="search" id="councilKey" type="password" autocomplete="off">
+<label for="councilPaths">Configured file paths, one per line</label>
+<textarea class="search" id="councilPaths" rows="2"></textarea>
+<div class="project-actions">
+<button class="button" id="councilDraft" onclick="councilAction('draft')">Draft fix</button>
+<button class="button" id="councilProposal" onclick="councilAction('proposal')">Load proposal or receipt</button>
+<button class="button" onclick="copyCouncilPrompt()">Copy agent handoff</button>
+</div>
+<div id="councilPatch" class="council-text"></div>
+<div id="councilApproveBox" class="hidden"><button class="button primary" onclick="councilAction('approve')">Approve this exact patch</button></div>
+<div id="councilVerifyBox" class="hidden">
+<label for="councilEvidence">Test command and outcome for this commit</label>
+<textarea class="search" id="councilEvidence" rows="3" maxlength="4000"></textarea>
+<button class="button" onclick="councilAction('verify')">Record test evidence</button>
+</div>
+<p class="panel-sub">Approval creates a local branch in a separate checkout. Merges, deployments, submissions and spending require separate approval.</p>
+</div></div></div></section>
 </main></div></div>
 <dialog class="modal" id="editor"><form id="editForm"><h2 id="editTitle">Edit project</h2><input type="hidden" name="id"><label>Status</label><select name="status"><option>Unverified</option><option>Queued</option><option>In progress</option><option>Blocked</option><option>In review</option><option>Verified complete</option></select><label>Next action</label><textarea name="next_action" rows="2"></textarea><label>Owner</label><select name="owner"><option>Me</option><option>AI</option><option>External</option></select><label>Deadline</label><input name="due" type="date"><label>Blocker</label><textarea name="blocker" rows="2"></textarea><label>Evidence URL</label><input name="evidence" type="url" placeholder="https://"><label>GitHub repository</label><input name="repo" placeholder="owner/repo"><div class="modal-actions"><button type="button" class="button" onclick="document.getElementById('editor').close()">Cancel</button><button class="button primary">Save changes</button></div></form></dialog>
 <script>
 const TOKEN='{{TOKEN}}';const $=id=>document.getElementById(id);let state={projects:[],events:[],briefings:[]},active='overview';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function note(s){$('notice').textContent=s;setTimeout(()=>$('notice').textContent='',6500)}
-async function api(path,data){let r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-Mission-Token':TOKEN},body:data?JSON.stringify(data):undefined});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
-function navigate(t){active=t;for(let id of ['overview','projects','activity','briefings'])$(id).classList.toggle('hidden',id!==t);document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));$('crumb').textContent=({overview:'Overview',projects:'Projects',activity:'Activity log',briefings:'Daily briefings'})[t];if(t==='briefings')latestBrief()}
+async function api(path,data,extraHeaders={}){let r=await fetch('/api/'+path,{method:data?'POST':'GET',headers:{'Content-Type':'application/json','X-Mission-Token':TOKEN,...extraHeaders},body:data?JSON.stringify(data):undefined});let j=await r.json();if(!r.ok)throw Error(j.error||'Request failed');return j}
+function navigate(t){active=t;for(let id of ['overview','projects','activity','briefings','council'])$(id).classList.toggle('hidden',id!==t);document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));$('crumb').textContent=({overview:'Overview',projects:'Projects',activity:'Activity log',briefings:'Daily briefings',council:'AI Council'})[t];if(t==='briefings')latestBrief();if(t==='council')loadCouncil()}
 function link(url,label='View evidence ↗'){return /^https:\/\//.test(url||'')?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(label)+'</a>':'<span style="color:#7789a3">No linked evidence</span>'}
 function icon(p){return ({Errio:'↗',AdenEats:'◉',AdenClean:'✧','EOL Engineering':'⚡','Remote Job Applications':'◈','Aden Community Ventures LLC':'▣'})[p.name]||'◇'}
 function badge(p){let s=p.status||'Unverified',cl=s==='Verified complete'?'complete':s==='Blocked'?'blocked':s==='In progress'?'progress':s==='In review'?'review':'';return '<span class="badge '+cl+'">'+esc(s)+'</span>'}
-function card(p){let evidence=(state.external_evidence||[]).filter(x=>x.project_id===p.id),src=(state.sources||[]).find(x=>x.project_id===p.id),eol=(state.integration_checks||[]).find(x=>x.name==='EOL'&&p.name==='EOL Engineering');return '<article class="project"><div class="project-top"><div class="project-icon">'+icon(p)+'</div><div style="min-width:0;flex:1"><div class="project-title">'+esc(p.name)+'</div><div class="eyebrow">'+(p.focus?'★ Priority focus':'Workstream')+'</div></div>'+badge(p)+'</div><p class="project-desc"><b style="color:#d4deef">Next:</b> '+esc(p.next_action||'Not set')+'</p>'+(p.blocker?'<p class="project-desc" style="color:#efb5a8"><b>Blocker:</b> '+esc(p.blocker)+'</p>':'')+'<div class="project-info"><span>Owner · '+esc(p.owner||'Unassigned')+'</span><span>Due · '+esc(p.due||'Not set')+'</span>'+(src?'<span>GitHub checked · '+esc((src.checked||'').slice(0,10))+'</span>':'')+'</div>'+(eol?'<div class="evidence">'+esc(eol.detail)+'</div>':'')+(evidence.length?'<div class="evidence">'+evidence.slice(0,4).map(x=>'<p>'+link(x.source_url, x.title)+'<br>'+esc(x.caveat)+'</p>').join('')+'</div>':'')+'<div class="project-actions"><button onclick="edit('+p.id+')">✎ Edit</button><button onclick="focus('+p.id+','+(p.focus?0:1)+')">'+(p.focus?'★ Unfocus':'☆ Set focus')+'</button>'+(p.repo?'<button onclick="sync('+p.id+')">↻ Check GitHub</button>':'')+' '+link(p.evidence)+'</div></article>'}
+function card(p){let evidence=(state.external_evidence||[]).filter(x=>x.project_id===p.id),src=(state.sources||[]).find(x=>x.project_id===p.id),eol=(state.integration_checks||[]).find(x=>x.name==='EOL'&&p.name==='EOL Engineering');return '<article class="project"><div class="project-top"><div class="project-icon">'+icon(p)+'</div><div style="min-width:0;flex:1"><div class="project-title">'+esc(p.name)+'</div><div class="eyebrow">'+(p.focus?'★ Priority focus':'Workstream')+'</div></div>'+badge(p)+'</div><p class="project-desc"><b style="color:#d4deef">Next:</b> '+esc(p.next_action||'Not set')+'</p>'+(p.blocker?'<p class="project-desc" style="color:#efb5a8"><b>Blocker:</b> '+esc(p.blocker)+'</p>':'')+'<div class="project-info"><span>Owner · '+esc(p.owner||'Unassigned')+'</span><span>Due · '+esc(p.due||'Not set')+'</span>'+(src?'<span>GitHub checked · '+esc((src.checked||'').slice(0,10))+'</span>':'')+'</div>'+(eol?'<div class="evidence">'+esc(eol.detail)+'</div>':'')+(evidence.length?'<div class="evidence">'+evidence.slice(0,4).map(x=>'<p>'+link(x.source_url, x.title)+'<br>'+esc(x.caveat)+'</p>').join('')+'</div>':'')+'<div class="project-actions"><button onclick="edit('+p.id+')">✎ Edit</button><button onclick="focus('+p.id+','+(p.focus?0:1)+')">'+(p.focus?'★ Unfocus':'☆ Set focus')+'</button>'+(p.repo?'<button onclick="sync('+p.id+')">↻ Check GitHub</button>':'')+' '+(p.blocker?'<button onclick="openCouncil('+p.id+')">Council</button> ':'')+link(p.evidence)+'</div></article>'}
 function metric(label,val,sub,sym){return '<div class="metric"><span class="metric-icon">'+sym+'</span><div class="metric-label">'+label+'</div><div class="metric-value">'+val+'</div><div class="metric-sub">'+sub+'</div></div>'}
 function event(e){return '<div class="event"><b>'+esc(e.kind)+'</b><p>'+esc(e.detail)+'</p><time>'+esc((e.observed||'').replace('T',' ').slice(0,19))+'</time> · '+link(e.evidence,'Source ↗')+'</div>'}
 
@@ -77,10 +111,10 @@ function renderIntelligence(){
  const all=priorities(),open=all.filter(p=>p.status!=='Verified complete'),urgent=open.filter(p=>p.owner==='Me'&&p.blocker),first=urgent[0]||open[0];
  const report=(state.daily_briefings||[])[0],date=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  $('commandBrief').innerHTML='<div class="eyebrow">◉ Daily command brief · '+esc(date)+'</div><h2>'+(urgent.length?urgent.length+' decisions may need you.':'Your priorities are ready.')+'</h2><p>'+(first?'Start with <b>'+esc(first.name)+'</b>: '+esc(first.blocker||first.next_action||'Review evidence')+'.':'No open workstreams are recorded.')+'</p><div class="command-row"><span class="command-chip">'+open.length+' open workstreams</span><span class="command-chip">'+urgent.length+' owner-assigned blockers</span><span class="command-chip">'+(report?'Latest briefing '+esc(report.created.slice(0,10)):'No saved daily briefing')+'</span><button class="button primary" onclick="navigate(\'briefings\')">Read today\'s briefing ↗</button></div><div class="source-warning">Recommendations are rules-based from recorded status, owner, blockers and deadlines; they are not independent verification.</div>';
- $('priorityRecommendations').innerHTML=open.slice(0,5).map((p,i)=>'<article class="priority-item"><div class="priority-num">'+String(i+1).padStart(2,'0')+'</div><div><h3>'+esc(p.name)+' '+(p.owner==='Me'?'· Your decision':'· '+esc(p.owner||'Unassigned'))+'</h3><p>'+esc(p.blocker||p.next_action||'No action recorded')+'</p><div class="priority-reason">WHY THIS RANKS HERE · '+esc(p.reason)+'</div><div class="recommendation"><b>Recommended:</b> '+esc(p.recommendation)+'</div><button class="button" onclick="edit('+p.id+')">Review & act ↗</button> '+(p.repo?'<button class="button" onclick="sync('+p.id+')">Check GitHub</button>':'')+'</div></article>').join('')||'<div class="empty">No open actions recorded.</div>';
+ $('priorityRecommendations').innerHTML=open.slice(0,5).map((p,i)=>'<article class="priority-item"><div class="priority-num">'+String(i+1).padStart(2,'0')+'</div><div><h3>'+esc(p.name)+' '+(p.owner==='Me'?'· Your decision':'· '+esc(p.owner||'Unassigned'))+'</h3><p>'+esc(p.blocker||p.next_action||'No action recorded')+'</p><div class="priority-reason">WHY THIS RANKS HERE · '+esc(p.reason)+'</div><div class="recommendation"><b>Recommended:</b> '+esc(p.recommendation)+'</div><button class="button" onclick="edit('+p.id+')">Review & act ↗</button> '+(p.blocker?'<button class="button" onclick="openCouncil('+p.id+')">Council</button>':'')+(p.repo?' <button class="button" onclick="sync('+p.id+')">Check GitHub</button>':'')+'</div></article>').join('')||'<div class="empty">No open actions recorded.</div>';
 }
 
-function render(){renderIntelligence();let p=state.projects||[],focus=p.filter(x=>x.focus),needs=priorities().filter(x=>x.owner==='Me'&&x.blocker),blocked=p.filter(x=>x.blocker),done=p.filter(x=>x.status==='Verified complete');$('metrics').innerHTML=metric('Total workstreams',p.length,'Tracked projects','▦')+metric('Focused projects',focus.length+'/2','Current priorities','◎')+metric('Open blockers',blocked.length,'Recorded, not all urgent','⚑')+metric('Verified complete',done.length,'Evidence required','✓');let priority=priorities().slice(0,4);$('priority').innerHTML=priority.map(card).join('')||'<div class="empty">No projects found</div>';$('attentionCount').textContent=needs.length+' pending';$('attention').innerHTML=needs.map(x=>'<div class="attention"><div class="attention-title">'+esc(x.name)+'</div><p>'+esc(x.blocker)+'</p><button class="button" onclick="edit('+x.id+')">Review blocker ↗</button></div>').join('')||'<div class="empty">No owner-assigned blockers</div>';$('recent').innerHTML='<div class="timeline">'+(state.events||[]).slice(0,7).map(event).join('')+'</div>';$('allEvents').innerHTML='<div class="timeline">'+(state.events||[]).slice(0,100).map(event).join('')+'</div>';$('briefHistory').innerHTML=(state.daily_briefings||[]).slice(0,15).map(x=>'<div class="attention">'+esc(x.created)+' · Automatic report</div>').join('')||'<p class="panel-sub">No saved reports</p>';$('briefPreview').textContent=(state.daily_briefings||[]).length?'Last report: '+state.daily_briefings[0].created:'No report available yet';renderProjects()}
+function render(){renderIntelligence();let p=state.projects||[],focus=p.filter(x=>x.focus),needs=priorities().filter(x=>x.owner==='Me'&&x.blocker),blocked=p.filter(x=>x.blocker),done=p.filter(x=>x.status==='Verified complete');$('metrics').innerHTML=metric('Total workstreams',p.length,'Tracked projects','▦')+metric('Focused projects',focus.length+'/2','Current priorities','◎')+metric('Open blockers',blocked.length,'Recorded, not all urgent','⚑')+metric('Verified complete',done.length,'Evidence required','✓');let priority=priorities().slice(0,4);$('priority').innerHTML=priority.map(card).join('')||'<div class="empty">No projects found</div>';$('attentionCount').textContent=needs.length+' pending';$('attention').innerHTML=needs.map(x=>'<div class="attention"><div class="attention-title">'+esc(x.name)+'</div><p>'+esc(x.blocker)+'</p><button class="button" onclick="edit('+x.id+')">Review blocker ↗</button></div>').join('')||'<div class="empty">No owner-assigned blockers</div>';$('recent').innerHTML='<div class="timeline">'+(state.events||[]).slice(0,7).map(event).join('')+'</div>';$('allEvents').innerHTML='<div class="timeline">'+(state.events||[]).slice(0,100).map(event).join('')+'</div>';$('briefHistory').innerHTML=(state.daily_briefings||[]).slice(0,15).map(x=>'<div class="attention">'+esc(x.created)+' · Automatic report</div>').join('')||'<p class="panel-sub">No saved reports</p>';$('briefPreview').textContent=(state.daily_briefings||[]).length?'Last report: '+state.daily_briefings[0].created:'No report available yet';renderProjects();if(active==='council')loadCouncil()}
 function renderProjects(){let q=($('search').value||'').toLowerCase(),f=$('filter').value;let p=(state.projects||[]).filter(x=>(x.name+' '+x.next_action+' '+x.blocker).toLowerCase().includes(q)).filter(x=>f==='all'||(f==='blocked'&&x.blocker)||(f==='focus'&&x.focus)||(f==='ai'&&x.owner==='AI'));$('projectGrid').innerHTML=p.map(card).join('')||'<div class="empty">No matching projects</div>'}
 async function load(){try{state=await api('state');render()}catch(e){note(e.message)}}
 function edit(id){let p=state.projects.find(x=>x.id===id);$('editTitle').textContent=p.name;for(let k of ['id','status','next_action','owner','due','blocker','evidence','repo'])$('editForm').elements[k].value=p[k]??'';$('editor').showModal()}
@@ -89,5 +123,109 @@ async function focus(id,value){try{await api('update',{id,focus:value});await lo
 async function sync(id){try{let r=await api('sync',{id});note(r.detail);await load()}catch(e){note(e.message)}}
 async function latestBrief(){try{let r=await api('daily-latest');$('latestBrief').textContent=r.text}catch(e){note(e.message)}}
 async function brief(){try{let r=await api('briefing',{});note('Snapshot generated: '+r.changes.length+' recorded events');await load();await latestBrief()}catch(e){note(e.message)}}
+let councilRuns=[], councilSelected=null, councilProject=null, councilDetails={}, councilProposal={}, councilBusy=false, councilLoading=false, councilDetailSignature='';
+function clearCouncilProposal(){
+ councilProposal={};
+ $('councilPatch').replaceChildren();
+ $('councilApproveBox').classList.add('hidden');
+ $('councilVerifyBox').classList.add('hidden');
+ $('councilEvidence').value='';
+}
+function openCouncil(projectId){
+ councilProject=projectId;
+ councilSelected=null;
+ councilDetails={};
+ clearCouncilProposal();
+ $('councilPaths').value='';
+ navigate('council');
+}
+function selectCouncil(id){
+ councilProject=null;
+ councilSelected=id;
+ councilDetails={};
+ clearCouncilProposal();
+ $('councilPaths').value='';
+ loadCouncil();
+}
+function councilProjectName(run){
+ return (state.projects||[]).find(p=>p.id===run.project_id)?.name||'Project '+run.project_id;
+}
+async function loadCouncil(){
+ if(councilLoading)return;
+ councilLoading=true;
+ try{
+  const info=await api('council');
+  councilRuns=info.runs;
+  $('councilHealth').textContent=info.health+' ? up to '+info.rounds+' rounds ? '+info.agents+' concurrent agents ? read-only by default';
+  if(councilProject!==null)councilSelected=councilRuns.find(r=>r.project_id===councilProject&&r.current)?.id??null;
+  const selected=councilRuns.find(r=>r.id===councilSelected);
+  $('councilRuns').innerHTML=councilRuns.map(r=>'<button class="button council-run" aria-current="'+(r.id===councilSelected)+'" onclick="selectCouncil('+r.id+')">'+esc(councilProjectName(r))+'<br><small>'+esc(r.current?r.status:'Previous blocker')+' ? '+r.rounds+'/'+info.rounds+'</small></button>').join('')||'<p class="panel-sub">No investigations queued.</p>';
+  $('councilOperator').classList.toggle('hidden',!selected);
+  if(!selected){
+   councilDetailSignature='';
+   $('councilDetail').textContent=councilProject!==null?'Waiting for the Council to queue this blocker.':'Select a blocker to see the Council findings.';
+   return;
+  }
+  const detail=await api('council/'+selected.id);
+  if(councilSelected!==selected.id)return;
+  councilDetails=detail;
+  const signature=JSON.stringify([selected,detail]);
+  if(councilDetailSignature!==signature){
+   councilDetailSignature=signature;
+   $('councilDetail').innerHTML='<h2>'+esc(councilProjectName(selected))+'</h2><p class="council-text">'+esc(selected.blocker)+'</p>'+
+   '<p class="panel-sub">'+esc(selected.current?selected.status:'Previous blocker')+' ? '+selected.rounds+'/'+info.rounds+(selected.fix_status?' ? Fix '+esc(selected.fix_status):'')+'</p>'+
+   (selected.fix_error?'<p class="source-warning">'+esc(selected.fix_error)+'</p>':'')+
+   detail.rounds.slice().reverse().map((r,i)=>'<details '+(i===0?'open':'')+'><summary>Round '+r.number+'</summary>'+
+    (r.findings.map(f=>'<p class="council-text"><strong>'+esc(f.role)+'</strong><br>'+esc(f.text||f.error)+'</p>').join('')||'<p>Agents are investigating.</p>')+'</details>').join('');
+  }
+  $('councilDraft').disabled=!(selected.current&&selected.status==='needs review'&&[null,'error','proposed'].includes(selected.fix_status));
+  $('councilProposal').disabled=!['proposed','approved','applying','applied','error'].includes(selected.fix_status);
+  if(!selected.current||selected.fix_status!=='proposed')$('councilApproveBox').classList.add('hidden');
+ }catch(e){$('councilHealth').textContent=e.message}
+ finally{councilLoading=false}
+}
+async function councilAction(action){
+ if(councilBusy||councilSelected===null)return;
+ const id=councilSelected,key=$('councilKey').value,payload={id};
+ if(action==='draft')payload.paths=$('councilPaths').value.split('\n').map(p=>p.trim()).filter(Boolean);
+ if(action==='approve')payload.candidate_id=councilProposal.candidate_id;
+ if(action==='verify'){
+  payload.commit=councilProposal.receipt?.commit;
+  payload.evidence=$('councilEvidence').value;
+ }
+ councilBusy=true;
+ try{
+  const result=await api('council/'+action,payload,{'X-Council-Key':key});
+  if(councilSelected!==id)return;
+  if(action==='proposal'){
+   clearCouncilProposal();
+   councilProposal=result;
+   const receipt=result.receipt;
+   const patch=$('councilPatch');
+   if(receipt){
+    patch.textContent=receipt.branch+' ? '+receipt.commit+'\n'+receipt.checkout+'\n'+receipt.verification;
+    if(result.verification)patch.textContent+='\nOperator evidence: '+result.verification.operator_evidence;
+   }else if(result.diff){
+    const pre=document.createElement('pre');pre.className='council-diff';pre.textContent=result.diff;
+    patch.append(document.createTextNode(result.summary+'\nBase commit '+result.base),pre);
+   }else patch.textContent='No proposal or receipt is available.';
+   const selected=councilRuns.find(r=>r.id===id);
+   $('councilApproveBox').classList.toggle('hidden',!(result.diff&&selected?.current&&selected.fix_status==='proposed'));
+   $('councilVerifyBox').classList.toggle('hidden',!(receipt&&!result.verification&&selected?.current));
+  }else{
+   clearCouncilProposal();
+   note(action==='approve'?'Patch approved for isolated application.':action==='draft'?'Fix draft queued.':'Test evidence recorded.');
+  }
+  await loadCouncil();
+ }catch(e){note(e.message)}
+ finally{councilBusy=false}
+}
+async function copyCouncilPrompt(){
+ const run=councilRuns.find(r=>r.id===councilSelected);
+ if(!run)return;
+ const text='Investigate the recorded blocker for '+councilProjectName(run)+'. Work read-only and report evidence, missing verification, and the next step. Project: '+(run.repo||councilProjectName(run))+'\nBlocker: '+run.blocker+'\nLatest Council findings: '+JSON.stringify(councilDetails.rounds?.at(-1)?.findings||[]);
+ try{await navigator.clipboard.writeText(text);note('Handoff copied for Codex or Claude Code.')}catch(e){note(e.message)}
+}
+setInterval(()=>{if(active==='council'&&!document.hidden)loadCouncil()},6000);
 $('clock').textContent=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});load();
 </script></body></html>

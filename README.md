@@ -16,3 +16,45 @@ Local SQLite database is excluded from Git. Daily backup is scheduled at 8:00 AM
 - Startup launcher tested manually. Windows reboot and overnight scheduled delivery remain unverified.
 - Engineering signoff, app store submission, job applications, and LLC approval remain external processes; do not infer completion from an imported record.
 
+
+## AI Council
+
+The AI Council tab automatically queues recorded blockers. Each distinct blocker
+gets up to four rounds, with an Investigator and a Verifier running concurrently.
+They review the dashboard's recorded evidence through local Ollama and have no
+shell or tool access. The default model is `gemma4-local:12b-it-qat`. When the
+model is unavailable, runs stay queued. Findings and round counts persist in
+SQLite across restarts.
+
+Investigations work without additional configuration. To enable isolated fixes,
+create a local `.council.json` in the Mission Control checkout before starting
+the server. Generate a private operator key with
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+
+```json
+{
+  "operator_key": "paste-your-generated-private-operator-key-here",
+  "model": "gemma4-local:12b-it-qat",
+  "projects": {
+    "owner/repository": {
+      "checkout": "C:/path/to/local/repository",
+      "paths": ["src/example.py"]
+    }
+  }
+}
+```
+
+Use the repository slug shown on the dashboard. The local checkout's GitHub
+`origin` must match that slug. Add only the files you want the Council to draft
+against. After an investigation, enter the operator key and those paths, then
+draft and review the exact diff. Approving it creates a local commit on a
+`council/*` branch in a separate checkout under `.council-checkouts/`. The
+receipt includes the base and candidate commit and the static Git check. Record
+the test command and outcome against that candidate commit after testing it.
+
+Merges, deployments, external submissions and spending stay with their
+existing approval and execution procedures. The Council does not run candidate
+code or mark the tracked project complete.
+
+Run `python -m unittest discover -s tests -v` from the repository root for
+the Council tests. They use temporary repositories and databases.
