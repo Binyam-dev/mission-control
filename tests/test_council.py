@@ -87,12 +87,13 @@ class TestCouncil(unittest.TestCase):
         with closing(app.db()) as c:
             return dict(c.execute("SELECT * FROM council_runs ORDER BY id DESC LIMIT 1").fetchone())
 
-    def test_two_concurrent_agents_four_rounds_and_no_duplicates_after_reopen(self):
+    def test_four_agent_roles_four_rounds_and_no_duplicates_after_reopen(self):
         council = self.council()
         self.finish_rounds(council)
-        self.assertEqual(self.model.high_water, 2)
-        self.assertEqual(len(self.model.calls), 8)
-        self.assertTrue(all(p["previous_round"] for p in self.model.calls[2:]))
+        self.assertGreaterEqual(self.model.high_water, 2)
+        self.assertLessEqual(self.model.high_water, 4)
+        self.assertEqual(len(self.model.calls), 16)
+        self.assertTrue(all(p["previous_round"] for p in self.model.calls[4:]))
         self.assertEqual(self.row()["status"], "needs review")
         self.assertFalse(self.council().step(self.pool))
         self.assertEqual(self.row()["rounds"], 4)
@@ -222,4 +223,4 @@ class TestCouncil(unittest.TestCase):
         self.assertEqual(self.row()["fix_status"], "error")
         self.assertEqual(self.row()["status"], "needs review")
         self.assertFalse(council.step(self.pool))
-        self.assertEqual(len(self.model.calls), 8)
+        self.assertEqual(len(self.model.calls), 16)

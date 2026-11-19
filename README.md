@@ -1,4 +1,4 @@
-﻿# Mission Control
+# Mission Control
 Private local-first dashboard. Run: python app.py. Open http://127.0.0.1:18766. Requires GitHub CLI authentication for read-only PR checks. Database is local and gitignored. Do not expose port 18766 publicly.
 
 
@@ -20,7 +20,7 @@ Local SQLite database is excluded from Git. Daily backup is scheduled at 8:00 AM
 ## AI Council
 
 The AI Council tab automatically queues recorded blockers. Each distinct blocker
-gets up to four rounds, with an Investigator and a Verifier running concurrently.
+gets up to four rounds, with four advisory roles running concurrently: Investigator, Fixer, Tester, and Verifier.
 They review the dashboard's recorded evidence through local Ollama and have no
 shell or tool access. The default model is `gemma4-local:12b-it-qat`. When the
 model is unavailable, runs stay queued. Findings and round counts persist in
